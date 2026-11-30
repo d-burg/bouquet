@@ -8040,6 +8040,7 @@ class Bouquet(SwbBaseline):
         """
         import numpy as np
         from .baseline import resolve_uncertainty
+        from .config import ImasSource
         from .TokaMaker_interface import DrawSolveGuard, generate_bouquet
         from .utils import initialize_equilibrium_database
 
@@ -8266,8 +8267,10 @@ class Bouquet(SwbBaseline):
                 stop_check=stop_check,
                 # Provenance marker stored on the baseline for robust path
                 # detection in plotting (independent of the aux switchboard).
+                # isinstance, like every other source dispatch here, so a
+                # subclass of ImasSource is archived as "imas".
                 source_kind=("imas"
-                             if type(self.config.source).__name__ == "ImasSource"
+                             if isinstance(self.config.source, ImasSource)
                              else "geqdsk"),
                 # Baseline provenance for readers: the li_metrics dict (l_i
                 # comparison, forward-solve residuals, jBS_baseline_mode,

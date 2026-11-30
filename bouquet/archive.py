@@ -3,7 +3,7 @@
 The single authoritative home for archive-schema knowledge on the read side.
 Downstream code should walk an archive through :class:`BouquetArchive` rather
 than hand-rolling h5 tree traversal + ``.eqdsk``-suffix scanning + byte parsing
-(the ~100-line pattern this replaces in the IDA_run debug scripts).
+(the ~100-line pattern this replaces in downstream debug scripts).
 
 ::
 

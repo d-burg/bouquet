@@ -14,7 +14,7 @@ from bouquet import run as run_mod  # noqa: F401
 from bouquet import swb as swb_mod
 from bouquet import swb_draws as SD
 from bouquet.config import (_BOOTSTRAP_RESERVED, BouquetConfig, GenerationConfig,
-                            swb_config_problems)
+                            UncertaintyConfig, swb_config_problems)
 from bouquet.run import Bouquet
 
 from _swb import SWB_ARGS, fake_oft, swb_cfg
@@ -226,7 +226,8 @@ def _run(**gen):
     gen.setdefault("imas_baseline", "swb")
     ns = types.SimpleNamespace(
         baseline=bl, mygs=_GS(), _geom=types.SimpleNamespace(boundary_RZ=None),
-        config=types.SimpleNamespace(generation=GenerationConfig(**gen)),
+        config=types.SimpleNamespace(generation=GenerationConfig(**gen),
+                                     uncertainty=UncertaintyConfig()),
         _reset_solver_state=lambda: None, _seed_coil_init=lambda m: None,
         _swb_baseline_kinetics=lambda: dict(
             ne=1e19 + 0 * x, te=1e3 + 0 * x, ni=1e19 + 0 * x, ti=1e3 + 0 * x,

@@ -162,9 +162,9 @@ def test_the_input_record_has_its_own_baseline_field():
     import textwrap
     from bouquet import Baseline
     from bouquet import engine as E
-    fields = dataclasses.fields(Baseline)
-    assert fields[-1].name == "p_fast_source"
-    assert fields[-1].default is None
+    # found by name: later fields (e.g. tritium_fraction) are appended after it
+    field = {f.name: f for f in dataclasses.fields(Baseline)}["p_fast_source"]
+    assert field.default is None
     for fn in (B._resolve_reconstruction, E._gfile_baseline):
         tree = ast.parse(textwrap.dedent(inspect.getsource(fn)))
         kws = {k.arg for n in ast.walk(tree) if isinstance(n, ast.Call)

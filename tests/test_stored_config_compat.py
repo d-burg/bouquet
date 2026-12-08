@@ -99,8 +99,12 @@ def test_every_stored_unified_config_loads_with_what_it_ran_with(sha):
         # one-line note of the 2026-10-14 in-spec rule (its l_i_tolerance at
         # the old default 0.05 loads as None: the band off)
         _rule = [m for m in msgs if "2026-10-14 in-spec rule" in m]
+        # ... and the one-line note that its uncertainty section carries the
+        # retired sigma_ni_from_ne (dropped with a warning, never silently)
+        _retired = [m for m in msgs if "retired field" in m]
+        assert len(_retired) == 1 and "sigma_ni_from_ne" in _retired[0]
         assert [m for m in msgs if "eps_definition" not in m
-                and m not in _rule] == []
+                and m not in _rule and m not in _retired] == []
         assert len([m for m in msgs if "eps_definition" in m]) == 1
         assert g.eps_definition == "r_over_R_geo"
         assert len(_rule) == 1 and stored["l_i_tolerance"] == 0.05

@@ -406,6 +406,10 @@ That DOI stands for all versions and resolves to the latest release; each
 release also has its own DOI, listed on the Zenodo page. Cite the version
 you ran (`bq.__version__`).
 
+## Acknowledgments
+
+Logo by Julia Kirby.
+
 ## License
 
 LGPL-3.0 — see [LICENSE](LICENSE).

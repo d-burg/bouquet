@@ -38,7 +38,7 @@ from .io import read_geqdsk
 
 # =====================================================================
 # Publication plot style (Wong palette, serif, dotted grids, lw=2)
-# Adapted from ~/Desktop/plasma/CTM-processing/publication_plot_rules.md.
+# Adapted from the project's publication plot style rules.
 # Uses mathtext (not usetex) so plots render without a LaTeX install.
 # Auto-applied on import; call set_plot_style() to re-apply or tweak.
 # =====================================================================

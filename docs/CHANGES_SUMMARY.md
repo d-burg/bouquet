@@ -3958,7 +3958,7 @@ Decisions and outcomes folded from the (deleted) working document
    consolidation (8 duplicated lookups), unique eqdsk extraction filenames,
    legacy-archive warnings/errors.
 9. **Won't-do (user decisions)**: `jphi_scalar_sigma` default stays 0.10;
-   IDA_run per-shot notebooks stay split (no templating).
+   the downstream per-shot notebooks stay split (no templating).
 10. **Deferred**: example-notebook rewrite to run-object idioms;
     reconstruction-style IMAS baseline summary block.
 

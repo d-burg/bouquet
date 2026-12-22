@@ -1,4 +1,9 @@
-# bouquet
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/bouquet_logo_dark_600px.png">
+    <img src="docs/assets/bouquet_logo_600px.png" alt="bouquet" width="220">
+  </picture>
+</h1>
 
 [![DOI](https://zenodo.org/badge/1162850908.svg)](https://doi.org/10.5281/zenodo.19398541)
 [![tests](https://github.com/d-burg/bouquet/actions/workflows/tests.yml/badge.svg)](https://github.com/d-burg/bouquet/actions/workflows/tests.yml)

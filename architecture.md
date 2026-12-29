@@ -598,6 +598,9 @@ default) and its LCFS RMS deviation within the in-spec boundary cut.
   residual blended in below ψ_N 0.30, PCHIP, floored at 0). That shape is
   held for the whole reconstruction and scaled by the closure, so the g-file
   fixed point depends on the anchor's bootstrap through that one subtraction.
+  The smoothing error stays in the total current (a warning reports a large
+  one); `GenerationConfig.engine_gfile_inductive = "residual"` (opt-in) takes
+  the residual itself on every node, without smoothing, floor or anchor.
 - **IDS.** The inductive is the parallel residual by definition,
   `|B0| (j_total - j_bootstrap - Σ driven)`; the source's `j_ohmic` is a
   cross-check recorded in `provenance["inductive_consistency"]`, not a choice

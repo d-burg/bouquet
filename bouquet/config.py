@@ -1835,6 +1835,21 @@ class GenerationConfig:
     # whichever is used.  A non-default value is refused with a g-file
     # source (it would have no effect there).
     engine_ids_inductive: str = "residual"
+    # How the g-file adapter forms the inductive current (g-file sources
+    # only; bouquet.adapters.GFileAdapter's ``inductive``) from the parallel
+    # residual <j.B> of the g-file - Redl bootstrap on the anchor - fixed
+    # parts.  "smoothed" (default): that residual through the
+    # fit_inductive_profile basis (smoothing spline, ~32-point subsample,
+    # zero anchor at psi_N = 1, floor at zero).  The smoothing error stays in
+    # the total current, so q can depart from the g-file's where the residual
+    # has structure the basis does not follow (a steep pedestal, the axis); a
+    # warning says so above adapters.GFILE_SMOOTHING_WARN_MAX_REL.
+    # "residual": the residual itself on every node (no smoothing, floor or
+    # edge anchor), as engine_ids_inductive="residual" does for IDS sources;
+    # noise in the g-file's p' and FF' is then kept.  The difference between
+    # the inductive and the residual is stamped in the contract's provenance
+    # whichever is used.  A non-default value is refused with an IDS source.
+    engine_gfile_inductive: str = "smoothed"
     # The normalisation radius of the IDS l_i row's TARGET (the source's
     # equilibrium global_quantities.li_3).  The IMAS data dictionary gives
     # li_3 no normalisation radius: IMAS.jl (and so FUSE) writes it with the

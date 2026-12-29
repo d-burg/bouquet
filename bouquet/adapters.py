@@ -359,12 +359,34 @@ def _q0_psi(psi_N, psi_pad):
                          1.0 - float(psi_pad)))
 
 
+#: How the g-file adapter forms the inductive component from the parallel
+#: residual ``<j.B>_in - Redl <j.B> on the anchor - fixed parts``
+#: (``GenerationConfig.engine_gfile_inductive``).  "smoothed" (the default):
+#: :func:`inductive_basis` of it.  "residual": the residual itself on every
+#: node -- not smoothed, not resampled, no floor at zero and no zero anchor
+#: at psi_N = 1, exactly as the IDS adapter's "residual" takes its own.
+GFILE_INDUCTIVE_CHOICES = ("smoothed", "residual")
+GFILE_INDUCTIVE_DEFAULT = "smoothed"
+#: Largest ``|smoothed - residual| / max |<j.B>_in|`` over the nodes above
+#: which the "smoothed" choice warns (the smoothing error stays in the total
+#: current, so it moves q).  A REPORTING threshold only: nothing is refused,
+#: changed or accepted on it, and the number is stamped either way.
+GFILE_SMOOTHING_WARN_MAX_REL = 0.03
+
+
 class GFileAdapter:
-    """The g-file (+ p-file / IDA profiles) adapter."""
+    """The g-file (+ p-file / IDA profiles) adapter.
+
+    *inductive*: one of :data:`GFILE_INDUCTIVE_CHOICES`."""
 
     kind = "gfile"
 
-    def __init__(self, source, config, *, li_row_tol=None):
+    def __init__(self, source, config, *, li_row_tol=None,
+                 inductive=GFILE_INDUCTIVE_DEFAULT):
+        if inductive not in GFILE_INDUCTIVE_CHOICES:
+            raise ValueError(f"inductive must be one of "
+                             f"{GFILE_INDUCTIVE_CHOICES}, got {inductive!r}")
+        self.inductive = inductive
         self.source = source
         self.config = config
         self.li_row_tol = li_row_tol
@@ -492,9 +514,15 @@ class GFileAdapter:
             anchor_request=np.abs(np.asarray(eqdsk.j_tor_averaged_direct,
                                              dtype=float)),
             provenance=dict(
-                inductive=("<j.B>_in (I0, g-file surfaces) - Redl <j.B> on "
-                           "the anchor - fixed parts, smoothed with the "
-                           "fit_inductive_profile basis (no amplitude search)"),
+                inductive=(
+                    "<j.B>_in (I0, g-file surfaces) - Redl <j.B> on "
+                    "the anchor - fixed parts, smoothed with the "
+                    "fit_inductive_profile basis (no amplitude search)"
+                    if self.inductive == "smoothed" else
+                    "residual: <j.B>_in (I0, g-file surfaces) - Redl <j.B> on "
+                    "the anchor - fixed parts, as it is (not smoothed, no "
+                    "floor at zero, no zero anchor at psi_N = 1)"),
+                inductive_choice=self.inductive,
                 frame_identity_max_rel=parts["frame_identity_max_rel"],
                 kinetics="p-file / IDA profiles PCHIP-regridded onto the "
                          "g-file psi_N (as the legacy reconstruction)",
@@ -511,7 +539,8 @@ class GFileAdapter:
         return c
 
     def finalize(self, jB_bs_anchor, anchor_geom) -> EngineContract:
-        """Subtract Redl on the anchor and the fixed parts; smooth."""
+        """Subtract Redl on the anchor and the fixed parts; smooth unless
+        ``inductive="residual"``."""
         from .engine import conversion_factor
         c = self._c
         if c is None:
@@ -523,21 +552,42 @@ class GFileAdapter:
         jB_fix = jB_nbi + jB_rf + jB_other
         resid = self._jB_in - np.asarray(jB_bs_anchor, float) - jB_fix
         src = self.source
-        # on the g-file's psi_N (its bridge and core thresholds are psi_N)
-        jB_ind = inductive_basis(self._psi_g, resid, k=int(src.n_k),
-                                 psi_bridge=float(src.psi_bridge))
+        if self.inductive == "residual":
+            jB_ind = resid.copy()
+            smoothing = None
+        else:
+            # on the g-file's psi_N (its bridge and core thresholds are psi_N)
+            jB_ind = inductive_basis(self._psi_g, resid, k=int(src.n_k),
+                                     psi_bridge=float(src.psi_bridge))
+            smoothing = dict(k=int(src.n_k), psi_bridge=float(src.psi_bridge),
+                             core_exact_psi=0.30)
+        scale = float(np.max(np.abs(self._jB_in))) or 1.0
+        miss = np.abs(jB_ind - resid) / scale
+        i_max = int(np.argmax(miss))
         c.jB_ind = jB_ind
         c.jB_fix = jB_fix
         c.jB_fix_parts = dict(nbi=jB_nbi, rf=jB_rf, other=jB_other)
         c.jB_bs_anchor = np.asarray(jB_bs_anchor, float).copy()
         c.provenance.update(
             residual_negative_nodes=int(np.sum(resid < 0.0)),
-            smoothing=dict(k=int(src.n_k), psi_bridge=float(src.psi_bridge),
-                           core_exact_psi=0.30),
+            smoothing=smoothing,
             inductive_vs_residual_rms_rel=float(
-                np.sqrt(np.mean((jB_ind - resid) ** 2))
-                / (float(np.max(np.abs(self._jB_in))) or 1.0)))
+                np.sqrt(np.mean((jB_ind - resid) ** 2)) / scale),
+            inductive_vs_residual_max_rel=float(miss[i_max]),
+            inductive_vs_residual_max_psi_N=float(self._psi_g[i_max]))
         validate_contract(c)
+        if (self.inductive == "smoothed"
+                and miss[i_max] > GFILE_SMOOTHING_WARN_MAX_REL):
+            from .utils import warn_or_defer
+            warn_or_defer(
+                "g-file adapter: smoothing the inductive current changes it "
+                f"by up to {100 * miss[i_max]:.1f} % of the peak <j.B> (at "
+                f"psi_N = {self._psi_g[i_max]:.3f}; reported above "
+                f"{100 * GFILE_SMOOTHING_WARN_MAX_REL:.0f} %).  The change "
+                "stays in the total current, so q of the reconstruction "
+                "departs from the g-file's there; "
+                "generation.engine_gfile_inductive='residual' keeps the "
+                "unsmoothed residual.", UserWarning)
         return c
 
 

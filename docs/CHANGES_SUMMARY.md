@@ -1,5 +1,26 @@
 # Bouquet — change summaries
 
+## Unreleased — `engine_gfile_inductive` (unified engine, g-file sources; default unchanged)
+
+New `GenerationConfig.engine_gfile_inductive` (default `"smoothed"`: the
+inductive current as before, bit for bit). On the g-file route the inductive
+is the g-file's `<j.B>` minus Redl on the anchor minus the fixed parts, passed
+through the `fit_inductive_profile` smoothing; the smoothing error stays in the
+total current and moves q where the residual is steep (the pedestal) or has
+structure narrower than the subsample (near the axis). `"residual"` keeps the
+residual itself on every node (no smoothing, no floor at zero, no zero anchor at
+ψ_N = 1), as `engine_ids_inductive="residual"` does for IDS sources. Validated by
+name; refused when set with `reconstruction_engine="legacy"` or with an IDS
+source. Recorded in the engine record (`settings.gfile_inductive`) and the
+contract's provenance (`inductive_choice`; `inductive_vs_residual_rms_rel`, and
+new `inductive_vs_residual_max_rel` / `_max_psi_N`).
+
+New warning, once per run, when the smoothed inductive differs from the residual
+by more than 3 % of the peak `<j.B>` at any node
+(`adapters.GFILE_SMOOTHING_WARN_MAX_REL`). It reports only: nothing is changed,
+refused or accepted on it. It fires on the D3D-like example g-file. No
+tolerance, criterion or target moves.
+
 ## Unreleased — documentation brought to 1.4.1 (no code change)
 
 Documentation and example outputs only. No code, default, test or golden

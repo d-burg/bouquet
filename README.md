@@ -235,6 +235,8 @@ b = bq.Bouquet.from_geqdsk(
 )
 b.generation.n_inspec_target = 24    # until-N: draw until 24 are in spec
                                      # (30 for 5/95 bands, 50 for paper widths)
+# b.generation.engine_gfile_inductive = "residual"  # keep the g-file's inductive
+                                     # current unsmoothed (default "smoothed")
 
 b.reconstruct()                      # GS reconstruction + fidelity summary
 # b.verify_sigma0_consistency()      # recommended on a new machine/OFT build:

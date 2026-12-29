@@ -169,6 +169,9 @@ ENGINE_FIELD_DEFAULTS = {
     # the IDS adapter's inductive choice (adapters.IDS_INDUCTIVE_CHOICES;
     # "residual" by definition, owner decision 2026-10-02)
     "engine_ids_inductive": "residual",
+    # the g-file adapter's inductive choice (adapters.GFILE_INDUCTIVE_CHOICES;
+    # "smoothed" is the only behavior before the setting existed)
+    "engine_gfile_inductive": "smoothed",
     # the IDS l_i row target's normalisation radius
     # (adapters.IMAS_LI3_RADIUS_CHOICES; see GenerationConfig)
     "imas_li3_radius": "auto",
@@ -440,6 +443,11 @@ def validate_engine_settings(gc) -> None:
     if not isinstance(ii, str) or ii not in IDS_INDUCTIVE_CHOICES:
         raise ValueError(f"generation.engine_ids_inductive must be one of "
                          f"{IDS_INDUCTIVE_CHOICES}, got {ii!r}")
+    from .adapters import GFILE_INDUCTIVE_CHOICES
+    gi = vals["engine_gfile_inductive"]
+    if not isinstance(gi, str) or gi not in GFILE_INDUCTIVE_CHOICES:
+        raise ValueError(f"generation.engine_gfile_inductive must be one of "
+                         f"{GFILE_INDUCTIVE_CHOICES}, got {gi!r}")
     from .adapters import IMAS_LI3_RADIUS_CHOICES
     lr = vals["imas_li3_radius"]
     if not isinstance(lr, str) or lr not in IMAS_LI3_RADIUS_CHOICES:
@@ -874,6 +882,9 @@ def engine_settings(gc) -> dict:
         ids_inductive=str(getattr(
             gc, "engine_ids_inductive",
             ENGINE_FIELD_DEFAULTS["engine_ids_inductive"])),
+        gfile_inductive=str(getattr(
+            gc, "engine_gfile_inductive",
+            ENGINE_FIELD_DEFAULTS["engine_gfile_inductive"])),
         li3_radius=str(getattr(gc, "imas_li3_radius",
                                ENGINE_FIELD_DEFAULTS["imas_li3_radius"])),
         draw_q0_row=bool(getattr(gc, "engine_draw_q0_row", False)),
@@ -2840,6 +2851,7 @@ def engine_record(eng, res, wall_s=None) -> dict:
                       mse_jacobian=eng.s["mse_jacobian"],
                       li_row_relaxation=eng.s.get("li_row_relaxation", 1.0),
                       ids_inductive=eng.s.get("ids_inductive", "auto"),
+                      gfile_inductive=eng.s.get("gfile_inductive", "smoothed"),
                       edge_pressure=eng.s.get("edge_pressure"),
                       edge_taper=eng.s.get("edge_taper"),
                       bootstrap_eps=eps_record(eng.s.get("eps_definition")),
@@ -3704,6 +3716,14 @@ def prepare_engine_baseline(bq):
             "with a g-file source: it configures the IDS adapter only and "
             "would have no effect; leave it at its default "
             f"{ENGINE_FIELD_DEFAULTS['engine_ids_inductive']!r}")
+    if (isinstance(src, ImasSource)
+            and s["gfile_inductive"] != ENGINE_FIELD_DEFAULTS[
+                "engine_gfile_inductive"]):
+        raise ValueError(
+            f"generation.engine_gfile_inductive={s['gfile_inductive']!r} set "
+            "with an IDS source: it configures the g-file adapter only and "
+            "would have no effect; leave it at its default "
+            f"{ENGINE_FIELD_DEFAULTS['engine_gfile_inductive']!r}")
     if (isinstance(src, ReconstructionSource)
             and s["li3_radius"] != ENGINE_FIELD_DEFAULTS["imas_li3_radius"]):
         raise ValueError(
@@ -3736,7 +3756,7 @@ def prepare_engine_baseline(bq):
     try:
         with capture_native_output(enabled=not verbose) as cap:
             if isinstance(src, ReconstructionSource):
-                ad = GFileAdapter(src, cfg)
+                ad = GFileAdapter(src, cfg, inductive=s["gfile_inductive"])
                 c0 = ad.read()
                 psi_pad = float(src.psi_pad)
                 # the isoflux this reconstruction is pointed at, which every

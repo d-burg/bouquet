@@ -585,7 +585,7 @@ class GFileAdapter:
                 f"psi_N = {self._psi_g[i_max]:.3f}; reported above "
                 f"{100 * GFILE_SMOOTHING_WARN_MAX_REL:.0f} %).  The change "
                 "stays in the total current, so q of the reconstruction "
-                "departs from the g-file's there; "
+                "may depart from the g-file's there; "
                 "generation.engine_gfile_inductive='residual' keeps the "
                 "unsmoothed residual.", UserWarning)
         return c
